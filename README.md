@@ -1,4 +1,5 @@
 # 🚀 DevPulse | Enterprise Engineering Analytics & Task Tracker
+
 **DevPulse** is a multi-tenant full-stack engineering dashboard and task-management platform built to streamline team workflows, task tracking, and engineering analytics. It demonstrates multi-tenant workspace scoping, role-based access control (`requireAdmin`), relational integrity with PostgreSQL transactions, URL query filter persistence, and automated unit testing.
 
 ---
@@ -44,7 +45,7 @@
 
 ## 📂 Project Structure
 
-text
+```text
 devpulse/
 ├── devpulse-frontend/       # Next.js App Router (UI, state, API integration)
 │   ├── app/
@@ -56,11 +57,9 @@ devpulse/
     ├── package.json         # Includes "test": "node --test"
     └── test/
         └── rbac.test.js     # Unit and edge-case tests for RBAC & workspace header
-<<<<<<< HEAD
----
+```
 
 ---
-a77f392 (docs: fix README formatting and include RBAC and test updates)
 
 ## 🌐 Live Production Links
 
@@ -72,21 +71,25 @@ a77f392 (docs: fix README formatting and include RBAC and test updates)
 ## ⚙️ Local Development Setup
 
 1. **Clone the repository:**
-   ```bash
-   git clone https://github.com/Jaykumar-Sutar/devpulse.git
-   cd devpulse
 
-1.Run the Backend:
+```bash
+git clone https://github.com/Jaykumar-Sutar/devpulse.git
+cd devpulse
+```
 
-Bash
+2. **Install dependencies and run backend tests/server:**
+
+```bash
 cd devpulse-backend
 npm install
+npm test
 npm start
+```
 
-2.Run the Frontend:
+3. **Install dependencies and run the frontend:**
 
-Bash
+```bash
 cd devpulse-frontend
 npm install
 npm run dev
-67e3237 (docs: fix README formatting and include RBAC and test updates)
+```
