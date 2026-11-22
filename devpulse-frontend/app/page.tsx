@@ -808,15 +808,35 @@ function DashboardContent() {
 
 export default function Dashboard() {
   return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center text-indigo-400 font-medium text-lg gap-3">
-          <div className="w-8 h-8 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin shadow-[0_0_15px_rgba(99,102,241,0.8)]"></div>
-          <p>Loading DevPulse Enterprise Workspace...</p>
+    <>
+      <Suspense
+        fallback={
+          <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center text-indigo-400 font-medium text-lg gap-3">
+            <div className="w-8 h-8 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin shadow-[0_0_15px_rgba(99,102,241,0.8)]"></div>
+            <p>Loading DevPulse Enterprise Workspace...</p>
+          </div>
+        }
+      >
+        <DashboardContent />
+      </Suspense>
+
+      <div className="group fixed bottom-5 right-5 z-50 flex flex-col items-end">
+        <div className="pointer-events-none mb-2.5 translate-y-2 rounded-xl border border-slate-700/90 bg-slate-900/95 px-3.5 py-2 text-right text-xs text-slate-200 opacity-0 shadow-xl backdrop-blur-md transition-all duration-200 group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:translate-y-0 group-focus-within:opacity-100">
+          <p className="font-semibold text-white">Created by Jaykumar Sutar</p>
         </div>
-      }
-    >
-      <DashboardContent />
-    </Suspense>
+
+        <button
+          type="button"
+          aria-label="Created by Jaykumar Sutar"
+          className="h-12 w-12 overflow-hidden rounded-full border-2 border-indigo-400/70 bg-slate-900 shadow-[0_0_20px_rgba(99,102,241,0.35)] transition-transform duration-200 hover:scale-105 focus:outline-none focus:ring-2 focus:ring-indigo-400"
+        >
+          <img
+            src="https://github.com/Jaykumar-Sutar.png"
+            alt="Jaykumar Sutar"
+            className="h-full w-full object-cover"
+          />
+        </button>
+      </div>
+    </>
   );
 }
