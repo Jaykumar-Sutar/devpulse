@@ -32,21 +32,25 @@ interface Task {
   user_id?: number;
 }
 
-interface ProjectOption {
+interface SelectOption {
   id: string;
   label: string;
 }
 
-function ProjectSelect({
+function DropdownSelect({
+  id,
   options,
   value,
   onChange,
-  placeholder = 'Select Project',
+  placeholder,
+  accent = 'emerald',
 }: {
-  options: ProjectOption[];
+  id?: string;
+  options: SelectOption[];
   value: string;
   onChange: (value: string) => void;
-  placeholder?: string;
+  placeholder: string;
+  accent?: 'emerald' | 'indigo';
 }) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -73,23 +77,47 @@ function ProjectSelect({
     };
   }, [open]);
 
+  const focusBorder =
+    accent === 'indigo'
+      ? 'focus:border-indigo-500 hover:border-indigo-400/70'
+      : 'focus:border-emerald-500 hover:border-emerald-400/70';
+
+  const activeOptionClass =
+    accent === 'indigo' ? 'bg-indigo-600 text-white' : 'bg-emerald-600 text-white';
+
   return (
     <div ref={containerRef} className="relative">
       <button
+        id={id}
         type="button"
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
-        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-emerald-500 flex items-center justify-between cursor-pointer"
+        className={`w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-slate-100 focus:outline-none ${focusBorder} flex items-center justify-between gap-2 cursor-pointer transition`}
       >
         <span className="truncate">{selected ? selected.label : placeholder}</span>
-        <span className="ml-2 text-[10px] text-slate-400">▾</span>
+        <span className="shrink-0 w-5 h-5 rounded-md bg-slate-800/90 border border-slate-600/80 flex items-center justify-center text-emerald-300">
+          <svg
+            viewBox="0 0 20 20"
+            fill="currentColor"
+            aria-hidden="true"
+            className={`w-3.5 h-3.5 transition-transform duration-150 ${
+              open ? 'rotate-180' : ''
+            }`}
+          >
+            <path
+              fillRule="evenodd"
+              d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z"
+              clipRule="evenodd"
+            />
+          </svg>
+        </span>
       </button>
 
       {open && (
         <ul
           role="listbox"
-          className="absolute left-0 z-50 mt-1 w-full rounded-xl border border-slate-700 bg-slate-900 shadow-lg overflow-hidden"
+          className="absolute left-0 z-[60] mt-1 w-full max-h-56 overflow-y-auto rounded-xl border border-slate-700 bg-slate-900 shadow-2xl py-1"
         >
           <li>
             <button
@@ -118,9 +146,7 @@ function ProjectSelect({
                     setOpen(false);
                   }}
                   className={`w-full px-3 py-1.5 text-left text-xs cursor-pointer ${
-                    isSelected
-                      ? 'bg-blue-600 text-white'
-                      : 'text-slate-200 hover:bg-slate-800'
+                    isSelected ? activeOptionClass : 'text-slate-200 hover:bg-slate-800'
                   }`}
                 >
                   {option.label}
@@ -203,65 +229,68 @@ function DashboardContent() {
     router.replace(queryString ? `${pathname}?${queryString}` : pathname, { scroll: false });
   };
 
-  const fetchData = useCallback(async (isInitialLoad = false) => {
-    if (isInitialLoad) {
-      setLoading(true);
-      setLoadError(null);
-      setSlowLoad(false);
-    }
-
-    const slowTimer = isInitialLoad
-      ? setTimeout(() => {
-          setSlowLoad(true);
-        }, 3500)
-      : null;
-
-    try {
-      const workspaceId =
-        typeof window !== 'undefined'
-          ? localStorage.getItem('devpulse_workspace_id') || 'default-workspace'
-          : 'default-workspace';
-
-      const headers = {
-        'Content-Type': 'application/json',
-        'x-workspace-id': workspaceId,
-      };
-
-      const [usersRes, projectsRes, tasksRes] = await Promise.all([
-        fetch(`${API_URL}/api/users`, { headers }),
-        fetch(`${API_URL}/api/projects`, { headers }),
-        fetch(`${API_URL}/api/tasks`, { headers }),
-      ]);
-
-      if (!usersRes.ok || !projectsRes.ok || !tasksRes.ok) {
-        throw new Error('Backend responded with an error while loading workspace data');
-      }
-
-      const [usersData, projectsData, tasksData] = await Promise.all([
-        usersRes.json(),
-        projectsRes.json(),
-        tasksRes.json(),
-      ]);
-
-      setUsers(Array.isArray(usersData) ? usersData : []);
-      setProjects(Array.isArray(projectsData) ? projectsData : []);
-      setTasks(Array.isArray(tasksData) ? tasksData : []);
-      setLoadError(null);
-    } catch (err: unknown) {
-      console.error('Error fetching data:', err);
-      const message =
-        err instanceof Error ? err.message : 'Failed to sync workspace data';
+  const fetchData = useCallback(
+    async (isInitialLoad = false) => {
       if (isInitialLoad) {
-        setLoadError(message);
-      } else {
-        toast.error(message);
+        setLoading(true);
+        setLoadError(null);
+        setSlowLoad(false);
       }
-    } finally {
-      if (slowTimer) clearTimeout(slowTimer);
-      setLoading(false);
-      setSlowLoad(false);
-    }
-  }, [API_URL]);
+
+      const slowTimer = isInitialLoad
+        ? setTimeout(() => {
+            setSlowLoad(true);
+          }, 3500)
+        : null;
+
+      try {
+        const workspaceId =
+          typeof window !== 'undefined'
+            ? localStorage.getItem('devpulse_workspace_id') || 'default-workspace'
+            : 'default-workspace';
+
+        const headers = {
+          'Content-Type': 'application/json',
+          'x-workspace-id': workspaceId,
+        };
+
+        const [usersRes, projectsRes, tasksRes] = await Promise.all([
+          fetch(`${API_URL}/api/users`, { headers }),
+          fetch(`${API_URL}/api/projects`, { headers }),
+          fetch(`${API_URL}/api/tasks`, { headers }),
+        ]);
+
+        if (!usersRes.ok || !projectsRes.ok || !tasksRes.ok) {
+          throw new Error('Backend responded with an error while loading workspace data');
+        }
+
+        const [usersData, projectsData, tasksData] = await Promise.all([
+          usersRes.json(),
+          projectsRes.json(),
+          tasksRes.json(),
+        ]);
+
+        setUsers(Array.isArray(usersData) ? usersData : []);
+        setProjects(Array.isArray(projectsData) ? projectsData : []);
+        setTasks(Array.isArray(tasksData) ? tasksData : []);
+        setLoadError(null);
+      } catch (err: unknown) {
+        console.error('Error fetching data:', err);
+        const message =
+          err instanceof Error ? err.message : 'Failed to sync workspace data';
+        if (isInitialLoad) {
+          setLoadError(message);
+        } else {
+          toast.error(message);
+        }
+      } finally {
+        if (slowTimer) clearTimeout(slowTimer);
+        setLoading(false);
+        setSlowLoad(false);
+      }
+    },
+    [API_URL]
+  );
 
   useEffect(() => {
     fetchData(true);
@@ -713,7 +742,8 @@ function DashboardContent() {
                 className="bg-slate-950 px-3 py-2 rounded-xl border border-slate-800 text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 text-xs"
               />
               <div className="grid grid-cols-2 gap-2">
-                <ProjectSelect
+                <DropdownSelect
+                  id="taskProject"
                   options={projects.map((p) => ({
                     id: String(p.id),
                     label: p.title || p.name || '',
@@ -721,22 +751,19 @@ function DashboardContent() {
                   value={newTaskProjectId}
                   onChange={setNewTaskProjectId}
                   placeholder="Select Project"
+                  accent="emerald"
                 />
-                <select
-                  name="taskAssignee"
+                <DropdownSelect
                   id="taskAssignee"
-                  autoComplete="off"
+                  options={users.map((u) => ({
+                    id: String(u.id),
+                    label: u.name,
+                  }))}
                   value={newTaskAssignedTo}
-                  onChange={(e) => setNewTaskAssignedTo(e.target.value)}
-                  className="bg-slate-950 border border-slate-800 rounded-xl px-2 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-emerald-500"
-                >
-                  <option value="">Assign To</option>
-                  {users.map((u) => (
-                    <option key={u.id} value={u.id}>
-                      {u.name}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setNewTaskAssignedTo}
+                  placeholder="Assign To"
+                  accent="indigo"
+                />
               </div>
               <button
                 type="submit"
