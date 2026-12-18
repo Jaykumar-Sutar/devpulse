@@ -762,7 +762,7 @@ function DashboardContent() {
                   value={newTaskAssignedTo}
                   onChange={setNewTaskAssignedTo}
                   placeholder="Assign To"
-                  accent="indigo"
+                  accent="emerald"
                 />
               </div>
               <button
