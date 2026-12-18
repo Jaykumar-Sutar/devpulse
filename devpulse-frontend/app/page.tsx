@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, Suspense } from 'react';
+import { useState, useEffect, useRef, useCallback, Suspense } from 'react';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { Toaster, toast } from 'sonner';
 
@@ -30,6 +30,108 @@ interface Task {
   assigned_to?: number;
   userId?: number;
   user_id?: number;
+}
+
+interface ProjectOption {
+  id: string;
+  label: string;
+}
+
+function ProjectSelect({
+  options,
+  value,
+  onChange,
+  placeholder = 'Select Project',
+}: {
+  options: ProjectOption[];
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const selected = options.find((opt) => opt.id === value);
+
+  useEffect(() => {
+    if (!open) return;
+
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (!containerRef.current?.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false);
+    };
+
+    document.addEventListener('mousedown', handleOutsideClick);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [open]);
+
+  return (
+    <div ref={containerRef} className="relative">
+      <button
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((prev) => !prev)}
+        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-emerald-500 flex items-center justify-between cursor-pointer"
+      >
+        <span className="truncate">{selected ? selected.label : placeholder}</span>
+        <span className="ml-2 text-[10px] text-slate-400">▾</span>
+      </button>
+
+      {open && (
+        <ul
+          role="listbox"
+          className="absolute left-0 z-50 mt-1 w-full rounded-xl border border-slate-700 bg-slate-900 shadow-lg overflow-hidden"
+        >
+          <li>
+            <button
+              type="button"
+              role="option"
+              aria-selected={value === ''}
+              onClick={() => {
+                onChange('');
+                setOpen(false);
+              }}
+              className="w-full px-3 py-1.5 text-left text-xs text-slate-300 hover:bg-slate-800 cursor-pointer"
+            >
+              {placeholder}
+            </button>
+          </li>
+          {options.map((option) => {
+            const isSelected = option.id === value;
+            return (
+              <li key={option.id}>
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={isSelected}
+                  onClick={() => {
+                    onChange(option.id);
+                    setOpen(false);
+                  }}
+                  className={`w-full px-3 py-1.5 text-left text-xs cursor-pointer ${
+                    isSelected
+                      ? 'bg-blue-600 text-white'
+                      : 'text-slate-200 hover:bg-slate-800'
+                  }`}
+                >
+                  {option.label}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
 }
 
 function DashboardContent() {
@@ -145,9 +247,10 @@ function DashboardContent() {
       setProjects(Array.isArray(projectsData) ? projectsData : []);
       setTasks(Array.isArray(tasksData) ? tasksData : []);
       setLoadError(null);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Error fetching data:', err);
-      const message = err?.message || 'Failed to sync workspace data';
+      const message =
+        err instanceof Error ? err.message : 'Failed to sync workspace data';
       if (isInitialLoad) {
         setLoadError(message);
       } else {
@@ -242,8 +345,12 @@ function DashboardContent() {
         headers: getWorkspaceHeaders(),
         body: JSON.stringify({
           title: newTaskTitle.trim(),
-          project_id: newTaskProjectId ? Number(newTaskProjectId) : (selectedProjectId || projects[0]?.id || 1),
-          assigned_to: newTaskAssignedTo ? Number(newTaskAssignedTo) : (selectedUserId || users[0]?.id || 1),
+          project_id: newTaskProjectId
+            ? Number(newTaskProjectId)
+            : selectedProjectId || projects[0]?.id || 1,
+          assigned_to: newTaskAssignedTo
+            ? Number(newTaskAssignedTo)
+            : selectedUserId || users[0]?.id || 1,
           status: 'In Progress',
         }),
       });
@@ -432,9 +539,12 @@ function DashboardContent() {
           </div>
           <div>
             <h1 className="text-lg font-bold tracking-tight text-white flex items-center gap-2">
-              DevPulse <span className="text-[10px] bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 px-2 py-0.5 rounded-full font-semibold shadow-[0_0_10px_rgba(99,102,241,0.3)]">v1.0 Enterprise</span>
+              DevPulse{' '}
+              <span className="text-[10px] bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 px-2 py-0.5 rounded-full font-semibold shadow-[0_0_10px_rgba(99,102,241,0.3)]">
+                v1.0 Enterprise
+              </span>
             </h1>
-            <p className="text-xs text-slate-400">Engineering Analytics & Task Manager</p>
+            <p className="text-xs text-slate-400">Engineering Analytics &amp; Task Manager</p>
           </div>
         </div>
 
@@ -542,7 +652,10 @@ function DashboardContent() {
                 onChange={(e) => setNewUserRole(e.target.value)}
                 className="bg-slate-950 px-3 py-2 rounded-xl border border-slate-800 text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 text-xs"
               />
-              <button type="submit" className="bg-indigo-600 hover:bg-indigo-500 py-2.5 rounded-xl font-semibold text-xs transition shadow-[0_0_15px_rgba(99,102,241,0.5)] cursor-pointer mt-1">
+              <button
+                type="submit"
+                className="bg-indigo-600 hover:bg-indigo-500 py-2.5 rounded-xl font-semibold text-xs transition shadow-[0_0_15px_rgba(99,102,241,0.5)] cursor-pointer mt-1"
+              >
                 Add User
               </button>
             </form>
@@ -574,7 +687,10 @@ function DashboardContent() {
                 onChange={(e) => setNewProjectDesc(e.target.value)}
                 className="bg-slate-950 px-3 py-2 rounded-xl border border-slate-800 text-white placeholder-slate-500 focus:outline-none focus:border-amber-500 text-xs resize-none"
               />
-              <button type="submit" className="bg-amber-600 hover:bg-amber-500 py-2.5 rounded-xl font-semibold text-xs transition shadow-[0_0_15px_rgba(245,158,11,0.5)] cursor-pointer mt-1">
+              <button
+                type="submit"
+                className="bg-amber-600 hover:bg-amber-500 py-2.5 rounded-xl font-semibold text-xs transition shadow-[0_0_15px_rgba(245,158,11,0.5)] cursor-pointer mt-1"
+              >
                 Add Project
               </button>
             </form>
@@ -597,19 +713,15 @@ function DashboardContent() {
                 className="bg-slate-950 px-3 py-2 rounded-xl border border-slate-800 text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 text-xs"
               />
               <div className="grid grid-cols-2 gap-2">
-                <select
-                  name="taskProject"
-                  id="taskProject"
-                  autoComplete="off"
+                <ProjectSelect
+                  options={projects.map((p) => ({
+                    id: String(p.id),
+                    label: p.title || p.name || '',
+                  }))}
                   value={newTaskProjectId}
-                  onChange={(e) => setNewTaskProjectId(e.target.value)}
-                  className="bg-slate-950 border border-slate-800 rounded-xl px-2 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-emerald-500"
-                >
-                  <option value="">Select Project</option>
-                  {projects.map((p) => (
-                    <option key={p.id} value={p.id}>{p.title || p.name}</option>
-                  ))}
-                </select>
+                  onChange={setNewTaskProjectId}
+                  placeholder="Select Project"
+                />
                 <select
                   name="taskAssignee"
                   id="taskAssignee"
@@ -620,11 +732,16 @@ function DashboardContent() {
                 >
                   <option value="">Assign To</option>
                   {users.map((u) => (
-                    <option key={u.id} value={u.id}>{u.name}</option>
+                    <option key={u.id} value={u.id}>
+                      {u.name}
+                    </option>
                   ))}
                 </select>
               </div>
-              <button type="submit" className="bg-emerald-600 hover:bg-emerald-500 py-2.5 rounded-xl font-semibold text-xs transition shadow-[0_0_15px_rgba(16,185,129,0.5)] cursor-pointer mt-1">
+              <button
+                type="submit"
+                className="bg-emerald-600 hover:bg-emerald-500 py-2.5 rounded-xl font-semibold text-xs transition shadow-[0_0_15px_rgba(16,185,129,0.5)] cursor-pointer mt-1"
+              >
                 Add Task
               </button>
             </form>
@@ -673,7 +790,9 @@ function DashboardContent() {
                           ✕
                         </button>
                       ) : (
-                        <span className="text-xs text-slate-600" title="Admin privileges required to delete">🔒</span>
+                        <span className="text-xs text-slate-600" title="Admin privileges required to delete">
+                          🔒
+                        </span>
                       )}
                     </div>
                   );
@@ -721,7 +840,9 @@ function DashboardContent() {
                           ✕
                         </button>
                       ) : (
-                        <span className="text-xs text-slate-600" title="Admin privileges required to delete">🔒</span>
+                        <span className="text-xs text-slate-600" title="Admin privileges required to delete">
+                          🔒
+                        </span>
                       )}
                     </div>
                   );
@@ -733,65 +854,69 @@ function DashboardContent() {
           {/* Tasks Column */}
           <div className="bg-slate-900/50 border border-slate-800/80 p-6 rounded-2xl shadow-xl backdrop-blur">
             <h3 className="text-base font-bold mb-4 text-emerald-400 flex items-center gap-2 border-b border-slate-800/60 pb-3">
-              <span>📝</span> Tasks & Workflow
+              <span>📝</span> Tasks &amp; Workflow
             </h3>
             {filteredTasks.length === 0 ? (
               <p className="text-sm text-slate-500 text-center py-6">No tasks found for this filter.</p>
             ) : (
               <div className="space-y-3">
                 {filteredTasks.map((task, index) => {
-                  const assignedProject = projects.find(p => p.id === (task.project_id || task.projectId));
-                  const assignedUser = users.find(u => u.id === (task.assigned_to || task.userId || task.user_id));
+                  const assignedProject = projects.find(
+                    (p) => p.id === (task.project_id ?? task.projectId)
+                  );
+                  const assignedUser = users.find(
+                    (u) => u.id === (task.assigned_to ?? task.userId ?? task.user_id)
+                  );
+                  const isCompleted = task.status === 'Completed';
 
                   return (
-                    <div key={task.id || index} className="p-4 bg-slate-950/70 border border-slate-800/70 rounded-xl hover:border-emerald-500/40 hover:shadow-[0_0_15px_rgba(16,185,129,0.15)] transition shadow-sm flex flex-col justify-between gap-3">
+                    <div
+                      key={task.id || index}
+                      className="p-4 bg-slate-950/70 border border-slate-800/70 rounded-xl hover:border-emerald-500/40 hover:shadow-[0_0_15px_rgba(16,185,129,0.15)] transition shadow-sm flex flex-col justify-between gap-3"
+                    >
                       <div>
-                        <div className="flex justify-between items-start gap-2 mb-1">
-                          <p className="font-bold text-white text-sm tracking-wide">
-                            {task.title || task.task_name || task.name || task.description || 'Untitled Task'}
+                        <div className="flex justify-between items-start gap-2">
+                          <p className="font-semibold text-slate-200 text-sm">
+                            {task.title || task.task_name || task.name || 'Untitled Task'}
                           </p>
-                          <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${
-                            task.status === 'Completed'
-                              ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 shadow-[0_0_10px_rgba(16,185,129,0.2)]'
-                              : 'bg-amber-500/10 text-amber-400 border border-amber-500/30 shadow-[0_0_10px_rgba(245,158,11,0.2)]'
-                          }`}>
-                            {task.status || 'In Progress'}
+                          <span
+                            className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${
+                              isCompleted
+                                ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                                : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                            }`}
+                          >
+                            {task.status}
                           </span>
                         </div>
-
-                        {/* Project & Assignee Badges */}
-                        <div className="flex flex-wrap gap-2 mt-2">
-                          {assignedProject && (
-                            <span className="text-[10px] bg-amber-500/10 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded-md font-medium">
-                              📁 {assignedProject.title || assignedProject.name}
-                            </span>
-                          )}
-                          {assignedUser && (
-                            <span className="text-[10px] bg-indigo-500/10 text-indigo-300 border border-indigo-500/30 px-2 py-0.5 rounded-md font-medium">
-                              👤 {assignedUser.name}
-                            </span>
-                          )}
-                        </div>
+                        <p className="text-xs text-slate-400 mt-1">
+                          Project: {assignedProject?.title || assignedProject?.name || 'General'}
+                        </p>
+                        <p className="text-xs text-slate-400">
+                          Assignee: {assignedUser?.name || 'Unassigned'}
+                        </p>
                       </div>
 
-                      <div className="flex justify-between items-center pt-2 border-t border-slate-900">
+                      <div className="flex items-center justify-between pt-2 border-t border-slate-800/60">
                         <button
                           type="button"
                           onClick={() => handleUpdateStatus(task.id, task.status)}
-                          className="text-xs text-indigo-400 hover:text-indigo-300 font-medium transition cursor-pointer"
+                          className="text-xs text-emerald-400 hover:text-emerald-300 font-medium cursor-pointer"
                         >
-                          Toggle Status
+                          {isCompleted ? 'Reopen Task' : 'Mark Completed'}
                         </button>
                         {userRole === 'admin' ? (
                           <button
                             type="button"
                             onClick={() => handleDeleteTask(task.id)}
-                            className="text-xs text-rose-400 hover:text-rose-300 font-medium transition cursor-pointer"
+                            className="text-xs text-rose-400 hover:text-rose-300 font-medium cursor-pointer"
                           >
                             Delete
                           </button>
                         ) : (
-                          <span className="text-xs text-slate-600" title="Admin privileges required to delete">🔒</span>
+                          <span className="text-xs text-slate-600" title="Admin privileges required to delete">
+                            🔒
+                          </span>
                         )}
                       </div>
                     </div>
@@ -806,37 +931,16 @@ function DashboardContent() {
   );
 }
 
-export default function Dashboard() {
+export default function Page() {
   return (
-    <>
-      <Suspense
-        fallback={
-          <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center text-indigo-400 font-medium text-lg gap-3">
-            <div className="w-8 h-8 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin shadow-[0_0_15px_rgba(99,102,241,0.8)]"></div>
-            <p>Loading DevPulse Enterprise Workspace...</p>
-          </div>
-        }
-      >
-        <DashboardContent />
-      </Suspense>
-
-      <div className="group fixed bottom-5 right-5 z-50 flex flex-col items-end">
-        <div className="pointer-events-none mb-2.5 translate-y-2 rounded-xl border border-slate-700/90 bg-slate-900/95 px-3.5 py-2 text-right text-xs text-slate-200 opacity-0 shadow-xl backdrop-blur-md transition-all duration-200 group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:translate-y-0 group-focus-within:opacity-100">
-          <p className="font-semibold text-white">Created by Jaykumar Sutar</p>
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-slate-950 flex items-center justify-center text-indigo-400 text-sm">
+          Loading workspace...
         </div>
-
-        <button
-          type="button"
-          aria-label="Created by Jaykumar Sutar"
-          className="h-12 w-12 overflow-hidden rounded-full border-2 border-indigo-400/70 bg-slate-900 shadow-[0_0_20px_rgba(99,102,241,0.35)] transition-transform duration-200 hover:scale-105 focus:outline-none focus:ring-2 focus:ring-indigo-400"
-        >
-          <img
-            src="https://github.com/Jaykumar-Sutar.png"
-            alt="Jaykumar Sutar"
-            className="h-full w-full object-cover"
-          />
-        </button>
-      </div>
-    </>
+      }
+    >
+      <DashboardContent />
+    </Suspense>
   );
 }
